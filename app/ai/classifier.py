@@ -10,7 +10,10 @@ Read the email thread and classify the latest customer message.
 Sections:
 - paddle-boards: inflatable paddle boards, sizes, inflation, leaks, fins, pumps, paddles, leashes
 - shelving: flat-pack bookcases and cube units, assembly, panels, hardware, finishes
-- returns-and-warranty: returns, refunds, and warranty for any product
+- returns-and-warranty: returns, refunds, and warranty terms for any product
+A problem with a paddle board or a shelf (damaged, defective, missing parts, wrong item or finish)
+belongs to that product's section, even when it is a warranty case. Use returns-and-warranty when
+the customer asks to send something back, for their money back, or about the warranty policy itself.
 - shipping: delivery, tracking, and shipping of replacement parts
 - other: anything else
 
@@ -31,5 +34,5 @@ Never mention AI.
 classifier = Agent(settings.classifier_model, output_type=Classification, instructions=INSTRUCTIONS)
 
 
-def classify(thread: str) -> Classification:
-    return classifier.run_sync(thread).output
+async def classify(thread: str) -> Classification:
+    return (await classifier.run(thread)).output

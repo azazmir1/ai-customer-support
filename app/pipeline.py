@@ -61,4 +61,4 @@ def process(gmail: Gmail, message_id: str) -> tuple[str, dict]:
         db.update_ticket(ticket_id, "escalated", decision.section, decision.proposed_action)
     else:
         db.update_ticket(ticket_id, "answered", decision.section)
-    return "processed", decision.model_dump()
+    return "processed", decision.model_dump()  
