@@ -18,7 +18,7 @@ def start_event(gmail_message_id: str) -> dict | None:
             on conflict (gmail_message_id) do update
               set attempts = events.attempts + 1, status = 'processing', error = null
               where events.status = 'failed'
-            returning id, attempts
+            returning id, attempts, reply_gmail_id, result
             """,
             (gmail_message_id,),
         ).fetchone()
@@ -37,6 +37,16 @@ def fail_event(event_id: int, error: str) -> None:
         conn.execute(
             "update events set status = 'failed', error = %s where id = %s",
             (error, event_id),
+        )
+
+
+
+def record_reply(event_id: int, reply_gmail_id: str, decision: dict) -> None:
+    """Checkpoint: the reply for this event was sent. A retry must not send it again."""
+    with connect() as conn:
+        conn.execute(
+            "update events set reply_gmail_id = %s, result = %s where id = %s",
+            (reply_gmail_id, Jsonb(decision), event_id),
         )
 
 

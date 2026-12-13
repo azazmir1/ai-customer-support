@@ -1,0 +1,1 @@
+alter table events add column reply_gmail_id text;
