@@ -13,18 +13,39 @@ from app.gmail import (
     get_headers,
     has_attachments,
 )
+from pydantic_ai.exceptions import (
+    ModelAuthenticationError,
+    ModelConnectionError,
+    ModelQuotaExceededError,
+    ModelRateLimitError,
+    ModelServerError,
+    ModelUnavailableError,
+)
+
 from app.guards import skip_reason
 
 logger = logging.getLogger(__name__)
 MAX_ATTEMPTS = 3
 
+# Errors that mean the AI itself is down or unusable, not that this email is a problem.
+# Every email would fail the same way, so they never use up an email's attempts.
+OUTAGE_ERRORS = (
+    ModelUnavailableError,  # overloaded or temporarily unavailable
+    ModelServerError,  # 5xx
+    ModelRateLimitError,  # 429: too many requests
+    ModelConnectionError,  # network failure or timeout
+    ModelQuotaExceededError,  # out of credits
+    ModelAuthenticationError,  # API key wrong or revoked
+)
+
 
 def handle_message(gmail: Gmail, message_id: str) -> None:
     event = db.start_event(message_id)
     if event is None:
-        if db.event_status(message_id) == "processing":
-            # Still being handled, or its worker crashed less than CLAIM_TIMEOUT ago.
-            # Leave it unlabelled: a later poll claims it again once the claim expires.
+        if db.event_status(message_id) in ("processing", "failed"):
+            # Still being handled, or waiting for its retry backoff (or its worker
+            # crashed less than CLAIM_TIMEOUT ago). Leave it unlabelled: a later poll
+            # claims it again once the wait is over.
             return
         # Already finished; it only missed its label.
         gmail.add_label(message_id, PROCESSED_LABEL)
@@ -34,6 +55,11 @@ def handle_message(gmail: Gmail, message_id: str) -> None:
         gmail.add_label(message_id, PROCESSED_LABEL)
         db.finish_event(event["id"], status, result)
         logger.info("%s %s %s", message_id, status, result)
+    except OUTAGE_ERRORS as error:
+        # Not this email's fault: give the attempt back. The poller pauses until the
+        # AI is reachable again, then this email is retried.
+        db.release_event(event["id"], str(error))
+        raise
     except Exception as error:
         db.fail_event(event["id"], str(error))
         if event["attempts"] >= MAX_ATTEMPTS:
