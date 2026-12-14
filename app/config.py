@@ -15,6 +15,6 @@ class Settings(BaseSettings):
     poll_interval_seconds: int = 120
     dashboard_username: str = "admin"
     dashboard_password: str = ""
-
+    healthcheck_url: str = ""
 
 settings = Settings()
