@@ -9,19 +9,37 @@ def connect() -> psycopg.Connection:
     return psycopg.connect(settings.database_url, autocommit=True, row_factory=dict_row)
 
 
+CLAIM_TIMEOUT = "10 minutes"
+
+
 def start_event(gmail_message_id: str) -> dict | None:
-    """Claim a message. Returns None when it is already handled or in progress."""
+    """Claim a message. Returns None when it is already handled or still in progress.
+
+    A failed event can be claimed again. So can a 'processing' event whose claim is
+    older than CLAIM_TIMEOUT: the worker that claimed it crashed.
+    """
     with connect() as conn:
         return conn.execute(
             """
             insert into events (gmail_message_id) values (%s)
             on conflict (gmail_message_id) do update
-              set attempts = events.attempts + 1, status = 'processing', error = null
+              set attempts = events.attempts + 1, status = 'processing',
+                  error = null, claimed_at = now()
               where events.status = 'failed'
+                 or (events.status = 'processing'
+                     and events.claimed_at < now() - %s::interval)
             returning id, attempts, reply_gmail_id, result
             """,
-            (gmail_message_id,),
+            (gmail_message_id, CLAIM_TIMEOUT),
         ).fetchone()
+        
+def event_status(gmail_message_id: str) -> str | None:
+    """The current status of a message's event, or None if it was never seen."""
+    with connect() as conn:
+        row = conn.execute(
+            "select status from events where gmail_message_id = %s", (gmail_message_id,)
+        ).fetchone()
+        return row["status"] if row else None
 
 
 def finish_event(event_id: int, status: str, result: dict) -> None:

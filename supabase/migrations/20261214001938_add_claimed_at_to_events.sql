@@ -1,0 +1,1 @@
+alter table events add column claimed_at timestamptz not null default now();

@@ -22,6 +22,11 @@ MAX_ATTEMPTS = 3
 def handle_message(gmail: Gmail, message_id: str) -> None:
     event = db.start_event(message_id)
     if event is None:
+        if db.event_status(message_id) == "processing":
+            # Still being handled, or its worker crashed less than CLAIM_TIMEOUT ago.
+            # Leave it unlabelled: a later poll claims it again once the claim expires.
+            return
+        # Already finished; it only missed its label.
         gmail.add_label(message_id, PROCESSED_LABEL)
         return
     try:
