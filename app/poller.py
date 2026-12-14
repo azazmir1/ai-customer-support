@@ -58,3 +58,6 @@ def main() -> None:
         except Exception:
             logger.exception("Poll failed")
         time.sleep(pause)
+        
+if __name__ == "__main__":
+    main()
