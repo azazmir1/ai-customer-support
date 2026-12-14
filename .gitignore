@@ -1,4 +1,4 @@
 .env
 credentials.json
 node_modules/
-dashboard/dist/
+dashboard/dist/__pycache__/
