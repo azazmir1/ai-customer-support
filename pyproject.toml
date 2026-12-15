@@ -11,6 +11,7 @@ dependencies = [
     "fastapi[standard]>=0.168.0",
     "google-api-python-client>=2.204.1",
     "google-auth>=2.63.5",
+    "logfire[fastapi]>=6.2.0",
     "psycopg[binary]>=3.3.10",
     "pydantic-ai-slim[anthropic]>=2.81.0",
     "pydantic-settings>=2.16.4",
