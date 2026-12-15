@@ -4,10 +4,11 @@ import urllib.request
 
 
 from app.config import settings
+from app.observability import setup_observability
+
 from app.gmail import Gmail
 from app.pipeline import OUTAGE_ERRORS, handle_message
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logger = logging.getLogger("poller")
 
 MAX_PAUSE_SECONDS = 15 * 60  # 15 minutes   
@@ -41,6 +42,7 @@ def send_heartbeat() -> None:
 
 
 def main() -> None:
+    setup_observability("poller")
     logger.info("Polling every %s seconds", settings.poll_interval_seconds)
     pause = settings.poll_interval_seconds
 

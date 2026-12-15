@@ -1,6 +1,7 @@
 import secrets
 from pathlib import Path
 
+import logfire
 from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
@@ -8,9 +9,12 @@ from pydantic import BaseModel
 
 from app import db
 from app.config import settings
+from app.observability import setup_observability
 from app.poller import poll_once
 
 app = FastAPI(title="AI customer support")
+setup_observability("api")
+logfire.instrument_fastapi(app)  # every request to the api: page, status, time
 security = HTTPBasic(auto_error=False)
 
 
